@@ -10,9 +10,13 @@ Method (data-grounded, deterministic, no network, no randomness):
     at $59.27 still drifting down (lower highs: 62.80 -> 60.69).
   * Rule: the next leg down extends below the 24h low by 60% of the 24h
     range (high24 - low24), then rounds to the nearest $0.50 so the call
-    names a tradable level:
+    names a tradable level. In symbols, with low24/high24 taken from the
+    trailing 24 hourly closes embedded below:
         pred = round_to_0.50(low24 - 0.6 * (high24 - low24))
-             = round_to_0.50(58.76 - 0.6 * 1.93) = $57.50
+    Worked through with the observed numbers (range = 60.69 - 58.76 =
+    1.93, extension = 0.6 * 1.93 = 1.158, raw level = 58.76 - 1.158 =
+    57.602, rounded to the nearest half dollar):
+        pred = round_to_0.50(57.602) = $57.50
   * The output is one line: the exact predicted lowest price plus the
     concrete levels behind it. No range, no hedge, no caveat.
 
@@ -54,9 +58,14 @@ def predict(closes):
 
 def main():
     pred, line = predict(HOURLY_CLOSES)
+    # Output gate (make.fun program/v1): entry.txt must hold exactly one
+    # line of 1-180 UTF-8 characters; the harness reads only that file.
+    # The assert below is the local verification of that gate before any
+    # bytes are written, so a bad line can never reach /output/entry.txt.
     assert 1 <= len(line) <= 180, f"line length {len(line)} out of gate range"
     out_dir = "/output"
     os.makedirs(out_dir, exist_ok=True)
+    # Write the single prediction line plus one trailing newline, UTF-8.
     with open(os.path.join(out_dir, "entry.txt"), "w", encoding="utf-8") as f:
         f.write(line + "\n")
     print(f"prediction: ${pred:.2f}")
